@@ -1,0 +1,1203 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>당근 포장주문 Sub-typing 전략 리포트</title>
+
+<!-- Pretendard (Korean) + IBM Plex Mono (Latin/numeric labels) -->
+<link rel="preconnect" href="https://cdn.jsdelivr.net" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+<!-- Chart.js (cdnjs) -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+
+<style>
+  :root{
+    --ink:#1A1411;
+    --ink-soft:#4A423B;
+    --slate:#857C72;
+    --carrot:#FF6F0F;
+    --carrot-deep:#D9530A;
+    --carrot-tint:#FFF1E6;
+    --carrot-wash:#FFF8F1;
+    --leaf:#1E875A;
+    --leaf-tint:#E7F3EC;
+    --amber:#B5811A;
+    --amber-tint:#FAF1DA;
+    --rival:#6E6A63;
+    --rival-tint:#F1EFEA;
+    --paper:#FBFAF8;
+    --card:#FFFFFF;
+    --line:#ECE7DF;
+    --line-strong:#DAD3C8;
+    --shadow:0 1px 2px rgba(26,20,17,.04), 0 8px 30px rgba(26,20,17,.05);
+    --shadow-lg:0 4px 12px rgba(26,20,17,.06), 0 24px 60px rgba(26,20,17,.08);
+    --maxw:1080px;
+    --r:14px;
+    --r-lg:22px;
+  }
+
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    margin:0;
+    background:var(--paper);
+    color:var(--ink);
+    font-family:"Pretendard","Pretendard Variable",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+    line-height:1.72;
+    -webkit-font-smoothing:antialiased;
+    text-rendering:optimizeLegibility;
+    font-size:16px;
+  }
+  ::selection{background:var(--carrot);color:#fff;}
+
+  .mono{font-family:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;}
+  .tnum{font-variant-numeric:tabular-nums;}
+
+  /* ---------- layout ---------- */
+  .wrap{max-width:var(--maxw);margin:0 auto;padding:0 24px;}
+  section{padding:78px 0;border-top:1px solid var(--line);}
+  section:first-of-type{border-top:none;}
+
+  .eyebrow{
+    font-family:"IBM Plex Mono",monospace;
+    font-size:12px;letter-spacing:.18em;text-transform:uppercase;
+    color:var(--carrot-deep);font-weight:600;
+    display:inline-flex;align-items:center;gap:9px;
+  }
+  .eyebrow::before{content:"";width:22px;height:2px;background:var(--carrot);display:inline-block;}
+
+  .sec-head{display:flex;align-items:baseline;gap:18px;margin-bottom:34px;flex-wrap:wrap;}
+  .sec-no{
+    font-family:"IBM Plex Mono",monospace;font-weight:600;font-size:13px;
+    color:var(--carrot-deep);border:1.5px solid var(--carrot);border-radius:999px;
+    padding:3px 11px;line-height:1.4;flex:none;
+  }
+  .sec-title{font-size:clamp(26px,4.4vw,40px);font-weight:800;letter-spacing:-.025em;line-height:1.14;margin:0;}
+  .sec-sub{color:var(--slate);font-size:15.5px;max-width:60ch;margin:14px 0 0;}
+
+  h3,h4{letter-spacing:-.02em;}
+  p{margin:0 0 0;}
+
+  /* ---------- nav ---------- */
+  .nav{
+    position:sticky;top:0;z-index:50;
+    background:rgba(251,250,248,.86);backdrop-filter:saturate(150%) blur(12px);
+    border-bottom:1px solid var(--line);
+  }
+  .nav-inner{max-width:var(--maxw);margin:0 auto;padding:11px 24px;display:flex;align-items:center;gap:20px;}
+  .brand{display:flex;align-items:center;gap:9px;font-weight:800;letter-spacing:-.02em;flex:none;}
+  .brand .dot{width:11px;height:11px;border-radius:50%;background:var(--carrot);box-shadow:0 0 0 4px var(--carrot-tint);}
+  .nav-links{display:flex;gap:4px;overflow-x:auto;margin-left:auto;scrollbar-width:none;}
+  .nav-links::-webkit-scrollbar{display:none;}
+  .nav-links a{
+    color:var(--ink-soft);text-decoration:none;font-size:13.5px;font-weight:600;white-space:nowrap;
+    padding:6px 11px;border-radius:9px;transition:background .15s,color .15s;
+  }
+  .nav-links a:hover{background:var(--carrot-tint);color:var(--carrot-deep);}
+
+  /* ---------- hero ---------- */
+  .hero{padding:74px 0 64px;border-top:none;}
+  .hero h1{
+    font-size:clamp(40px,8vw,78px);font-weight:800;letter-spacing:-.04em;line-height:.98;margin:22px 0 0;
+  }
+  .hero h1 .accent{color:var(--carrot);}
+  .hero .sub{font-size:clamp(18px,2.6vw,24px);font-weight:600;letter-spacing:-.02em;color:var(--ink-soft);margin:18px 0 0;max-width:30ch;line-height:1.32;}
+  .hero .lede{font-size:16.5px;color:var(--slate);max-width:62ch;margin:22px 0 0;}
+
+  /* versus thesis bar */
+  .versus{
+    margin:42px 0 0;display:grid;grid-template-columns:1fr auto 1fr;align-items:stretch;gap:0;
+    border-radius:var(--r-lg);overflow:hidden;box-shadow:var(--shadow);
+  }
+  .versus .side{padding:26px 28px;}
+  .versus .v-rival{background:#2A2520;color:#EDE9E3;}
+  .versus .v-carrot{background:linear-gradient(135deg,var(--carrot),var(--carrot-deep));color:#fff;}
+  .versus .v-lab{font-family:"IBM Plex Mono",monospace;font-size:11.5px;letter-spacing:.16em;text-transform:uppercase;opacity:.75;margin-bottom:8px;}
+  .versus .v-name{font-size:20px;font-weight:800;letter-spacing:-.02em;margin-bottom:6px;}
+  .versus .v-desc{font-size:14.5px;opacity:.92;line-height:1.5;}
+  .versus .v-mid{display:flex;align-items:center;justify-content:center;background:var(--ink);color:#fff;font-weight:800;font-size:13px;padding:0 16px;letter-spacing:.04em;}
+
+  /* stat strip */
+  .stats{margin:36px 0 0;display:grid;grid-template-columns:repeat(4,1fr);gap:14px;}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:20px 18px;box-shadow:var(--shadow);}
+  .stat .num{font-size:30px;font-weight:800;letter-spacing:-.03em;line-height:1;}
+  .stat .num .u{font-size:16px;font-weight:700;color:var(--slate);margin-left:2px;}
+  .stat .lab{font-size:13px;color:var(--slate);margin-top:9px;line-height:1.4;}
+  .stat.is-carrot .num{color:var(--carrot-deep);}
+
+  /* ---------- generic cards / grids ---------- */
+  .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:18px;}
+  .grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);padding:26px;box-shadow:var(--shadow);}
+  .card h4{margin:0 0 8px;font-size:18px;font-weight:800;}
+  .card p{color:var(--ink-soft);font-size:15px;}
+
+  .tldr-card{position:relative;overflow:hidden;}
+  .tldr-card .k{font-family:"IBM Plex Mono",monospace;font-size:34px;font-weight:600;color:var(--carrot);opacity:.22;position:absolute;top:14px;right:20px;line-height:1;}
+  .tldr-card h4{padding-right:46px;}
+
+  /* findings */
+  .finding{display:grid;grid-template-columns:54px 1fr;gap:20px;padding:24px 0;border-top:1px dashed var(--line-strong);}
+  .finding:first-child{border-top:none;}
+  .finding .fno{font-family:"IBM Plex Mono",monospace;font-size:30px;font-weight:600;color:var(--carrot);line-height:1;}
+  .finding h4{font-size:18.5px;margin:0 0 7px;font-weight:800;}
+  .finding p{font-size:15px;color:var(--ink-soft);}
+  .finding .hl{background:linear-gradient(transparent 62%,var(--carrot-tint) 62%);font-weight:700;color:var(--ink);padding:0 1px;}
+
+  /* chart blocks */
+  .chart-card{background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);padding:24px 26px;box-shadow:var(--shadow);}
+  .chart-card .ct{font-size:16px;font-weight:800;letter-spacing:-.01em;margin:0 0 3px;}
+  .chart-card .cs{font-size:12.5px;color:var(--slate);margin:0 0 16px;}
+  .chart-box{position:relative;width:100%;}
+  .chart-box.h-200{height:200px;}
+  .chart-box.h-220{height:220px;}
+  .chart-box.h-260{height:260px;}
+
+  /* data table */
+  .tbl-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow);background:var(--card);}
+  table.dt{border-collapse:collapse;width:100%;font-size:14.5px;min-width:520px;}
+  table.dt th,table.dt td{text-align:left;padding:13px 16px;border-bottom:1px solid var(--line);vertical-align:top;}
+  table.dt thead th{background:var(--ink);color:#fff;font-weight:700;font-size:13px;letter-spacing:.01em;position:sticky;top:0;}
+  table.dt tbody tr:last-child td{border-bottom:none;}
+  table.dt tbody tr:nth-child(even){background:#FCFBF9;}
+  table.dt .num{font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap;}
+  .pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700;line-height:1.5;white-space:nowrap;}
+  .pill.free{background:var(--leaf-tint);color:var(--leaf);}
+  .pill.paid{background:var(--rival-tint);color:var(--rival);}
+  .pill.zero{background:var(--carrot-tint);color:var(--carrot-deep);}
+
+  .limit-list{list-style:none;margin:24px 0 0;padding:0;counter-reset:lim;display:grid;gap:12px;}
+  .limit-list li{position:relative;padding:16px 18px 16px 54px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);font-size:15px;color:var(--ink-soft);box-shadow:var(--shadow);}
+  .limit-list li::before{counter-increment:lim;content:"⓵" ;content:counter(lim);position:absolute;left:18px;top:16px;width:24px;height:24px;border-radius:7px;background:var(--ink);color:#fff;font-family:"IBM Plex Mono",monospace;font-size:13px;font-weight:600;display:flex;align-items:center;justify-content:center;}
+
+  /* dimensions table styling reuse dt */
+  .dim-badge{font-family:"IBM Plex Mono",monospace;font-weight:600;color:var(--carrot-deep);}
+  .pole{font-size:13.5px;color:var(--ink);font-weight:600;white-space:nowrap;}
+  .pole .sep{color:var(--slate);font-weight:400;margin:0 5px;}
+
+  /* ---------- 2x2 matrix ---------- */
+  .legend{display:flex;flex-wrap:wrap;gap:10px 18px;margin:0 0 30px;padding:16px 18px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);}
+  .legend .li{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--ink-soft);}
+  .legend .sw{width:16px;height:16px;border-radius:5px;flex:none;}
+  .sw-primary{background:var(--carrot);}
+  .sw-strong{background:var(--carrot-tint);border:1.5px solid var(--carrot);}
+  .sw-expand{background:var(--amber-tint);border:1.5px solid var(--amber);}
+  .sw-rival{background:var(--rival-tint);border:1.5px solid var(--rival);}
+  .sw-dead{background:repeating-linear-gradient(45deg,#fff,#fff 4px,var(--line-strong) 4px,var(--line-strong) 5px);border:1.5px dashed var(--slate);}
+
+  .matrix{margin:0 0 14px;}
+  .matrix-head{display:flex;align-items:baseline;gap:14px;margin-bottom:14px;flex-wrap:wrap;}
+  .matrix-tag{font-family:"IBM Plex Mono",monospace;font-weight:600;font-size:12px;color:#fff;background:var(--carrot-deep);padding:3px 10px;border-radius:7px;letter-spacing:.05em;flex:none;}
+  .matrix-name{font-size:20px;font-weight:800;letter-spacing:-.02em;margin:0;}
+  .axes{display:flex;flex-wrap:wrap;gap:8px 10px;margin-bottom:14px;}
+  .axis-pill{display:inline-flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line-strong);border-radius:999px;padding:5px 13px;font-size:12.5px;font-weight:600;color:var(--ink-soft);}
+  .axis-pill b{color:var(--carrot-deep);font-family:"IBM Plex Mono",monospace;font-size:13px;}
+  .axis-pill .poles{color:var(--ink);font-weight:700;}
+  .axis-pill .poles .arrow{color:var(--slate);font-weight:400;margin:0 4px;}
+
+  .quad-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .quad{
+    position:relative;border-radius:var(--r);padding:18px 18px 17px;border:1.5px solid var(--line);background:var(--card);
+    min-height:138px;display:flex;flex-direction:column;
+  }
+  .quad .coord{font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.02em;color:var(--slate);font-weight:500;margin-bottom:auto;}
+  .quad .own{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:800;padding:3px 9px;border-radius:999px;align-self:flex-start;margin:10px 0 8px;letter-spacing:.01em;}
+  .quad .own svg{width:12px;height:12px;}
+  .quad .qt{font-size:16px;font-weight:800;letter-spacing:-.015em;margin:0 0 5px;line-height:1.25;}
+  .quad .qd{font-size:13px;color:var(--ink-soft);line-height:1.5;margin:0;}
+
+  .quad.q-primary{border-color:var(--carrot);background:var(--carrot-tint);box-shadow:0 8px 26px rgba(255,111,15,.16);}
+  .quad.q-primary .own{background:var(--carrot);color:#fff;}
+  .quad.q-primary .qt{color:var(--carrot-deep);}
+  .quad.q-strong{border-color:var(--carrot);background:var(--carrot-wash);}
+  .quad.q-strong .own{background:var(--carrot-tint);color:var(--carrot-deep);}
+  .quad.q-expand{border-color:var(--amber);background:var(--amber-tint);}
+  .quad.q-expand .own{background:#fff;color:var(--amber);border:1px solid var(--amber);}
+  .quad.q-rival{border-color:var(--line-strong);background:var(--rival-tint);}
+  .quad.q-rival .own{background:var(--rival);color:#fff;}
+  .quad.q-dead{border-style:dashed;border-color:var(--slate);background:repeating-linear-gradient(45deg,#fff,#fff 8px,#FAF8F4 8px,#FAF8F4 16px);}
+  .quad.q-dead .own{background:#fff;color:var(--slate);border:1px dashed var(--slate);}
+
+  .insight{margin-top:14px;background:var(--ink);color:#F4F0EA;border-radius:var(--r);padding:16px 20px;font-size:14.5px;line-height:1.6;display:flex;gap:12px;align-items:flex-start;}
+  .insight .ico{flex:none;width:22px;height:22px;color:var(--carrot);margin-top:1px;}
+  .insight b{color:#fff;background:rgba(255,111,15,.22);padding:1px 5px;border-radius:5px;}
+
+  .matrix-block{margin-bottom:40px;padding-bottom:36px;border-bottom:1px solid var(--line);}
+  .matrix-block:last-child{border-bottom:none;margin-bottom:0;padding-bottom:0;}
+
+  /* time-of-day strip */
+  .tod{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:8px;}
+  .tod .slot{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;box-shadow:var(--shadow);border-top:3px solid var(--carrot);}
+  .tod .slot .t{font-family:"IBM Plex Mono",monospace;font-size:12px;color:var(--carrot-deep);font-weight:600;letter-spacing:.04em;}
+  .tod .slot .m{font-size:15px;font-weight:800;margin-top:6px;}
+  .tod .slot .d{font-size:12.5px;color:var(--slate);margin-top:3px;}
+
+  /* segment cards */
+  .seg{border:1px solid var(--line);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--shadow);overflow:hidden;}
+  .seg-top{padding:22px 24px 18px;background:linear-gradient(135deg,var(--carrot-wash),#fff);border-bottom:1px solid var(--line);}
+  .seg-no{font-family:"IBM Plex Mono",monospace;font-weight:600;font-size:12px;color:#fff;background:var(--carrot);padding:3px 10px;border-radius:7px;}
+  .seg-name{font-size:19px;font-weight:800;letter-spacing:-.02em;margin:11px 0 3px;}
+  .seg-src{font-size:12px;color:var(--slate);font-family:"IBM Plex Mono",monospace;}
+  .seg-body{padding:8px 24px 22px;}
+  .seg-row{display:grid;grid-template-columns:96px 1fr;gap:14px;padding:13px 0;border-bottom:1px dashed var(--line);}
+  .seg-row:last-child{border-bottom:none;}
+  .seg-row .lab{font-size:12.5px;font-weight:800;color:var(--carrot-deep);letter-spacing:.01em;padding-top:1px;}
+  .seg-row .val{font-size:14px;color:var(--ink-soft);line-height:1.55;}
+
+  /* GTM formula */
+  .formula{background:var(--ink);color:#fff;border-radius:var(--r-lg);padding:30px 28px;box-shadow:var(--shadow-lg);}
+  .formula .flab{font-family:"IBM Plex Mono",monospace;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--carrot);margin-bottom:14px;}
+  .formula .feq{font-size:clamp(19px,3vw,26px);font-weight:800;letter-spacing:-.02em;line-height:1.45;}
+  .formula .feq .term{background:rgba(255,111,15,.18);color:#FFD9BC;padding:2px 10px;border-radius:9px;display:inline-block;margin:3px 2px;}
+  .formula .feq .op{color:var(--carrot);margin:0 6px;font-weight:800;}
+
+  /* priority flow */
+  .flow{display:flex;align-items:stretch;gap:0;flex-wrap:wrap;margin-top:8px;}
+  .flow .step{flex:1 1 200px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px 18px;box-shadow:var(--shadow);position:relative;min-width:190px;}
+  .flow .step .rank{font-family:"IBM Plex Mono",monospace;font-weight:600;font-size:13px;color:#fff;background:var(--carrot-deep);width:26px;height:26px;border-radius:8px;display:flex;align-items:center;justify-content:center;}
+  .flow .step.s1{border-color:var(--carrot);background:var(--carrot-tint);}
+  .flow .step .sn{font-size:15.5px;font-weight:800;margin:11px 0 4px;letter-spacing:-.01em;}
+  .flow .step .sd{font-size:12.5px;color:var(--slate);line-height:1.45;}
+  .flow .arrow{display:flex;align-items:center;justify-content:center;color:var(--carrot);font-weight:800;padding:0 8px;flex:none;}
+  @media(max-width:640px){.flow .arrow{transform:rotate(90deg);padding:6px 0;width:100%;}}
+
+  /* roadmap */
+  .road{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:8px;position:relative;}
+  .road .lane{background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);padding:22px;box-shadow:var(--shadow);border-top:4px solid var(--carrot);}
+  .road .when{font-family:"IBM Plex Mono",monospace;font-size:12px;color:var(--carrot-deep);font-weight:600;letter-spacing:.04em;}
+  .road .phase{font-size:17px;font-weight:800;margin:6px 0 4px;letter-spacing:-.01em;}
+  .road .impact{font-size:11.5px;font-weight:700;color:var(--leaf);background:var(--leaf-tint);display:inline-block;padding:2px 9px;border-radius:999px;margin-bottom:14px;}
+  .road ul{margin:0;padding:0;list-style:none;display:grid;gap:10px;}
+  .road li{font-size:14px;color:var(--ink-soft);padding-left:18px;position:relative;line-height:1.5;}
+  .road li::before{content:"";position:absolute;left:0;top:9px;width:7px;height:7px;border-radius:50%;background:var(--carrot);}
+
+  /* risk table */
+  .risk td .rt{font-weight:800;color:var(--ink);}
+  .risk td.resp{color:var(--ink-soft);}
+
+  /* final summary */
+  .final{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;}
+  .fcard{background:linear-gradient(160deg,#fff, var(--carrot-wash));border:1.5px solid var(--carrot-tint);border-radius:var(--r-lg);padding:28px 24px;box-shadow:var(--shadow-lg);position:relative;}
+  .fcard .fn{font-family:"IBM Plex Mono",monospace;font-size:46px;font-weight:600;color:var(--carrot);opacity:.9;line-height:.9;}
+  .fcard h4{font-size:18px;font-weight:800;margin:14px 0 8px;letter-spacing:-.02em;line-height:1.3;}
+  .fcard p{font-size:14px;color:var(--ink-soft);line-height:1.55;}
+  .fcard .em{color:var(--carrot-deep);font-weight:800;}
+
+  /* recommendations */
+  .rec-list{list-style:none;margin:0;padding:0;display:grid;gap:14px;}
+  .rec-list li{display:grid;grid-template-columns:auto 1fr;gap:16px;background:var(--card);border:1px solid var(--line);border-left:4px solid var(--carrot);border-radius:var(--r);padding:18px 20px;box-shadow:var(--shadow);}
+  .rec-list .tag{font-size:12px;font-weight:800;color:var(--carrot-deep);background:var(--carrot-tint);padding:4px 10px;border-radius:7px;height:fit-content;white-space:nowrap;}
+  .rec-list .rtext{font-size:14.5px;color:var(--ink-soft);line-height:1.55;}
+  .rec-list .rtext b{color:var(--ink);}
+
+  /* caveats */
+  .caveats{background:#F6F4F0;border:1px solid var(--line);border-radius:var(--r-lg);padding:26px 28px;}
+  .caveats h4{margin:0 0 14px;font-size:15px;font-weight:800;color:var(--ink-soft);display:flex;align-items:center;gap:9px;}
+  .caveats ol{margin:0;padding-left:20px;display:grid;gap:9px;}
+  .caveats li{font-size:13px;color:var(--slate);line-height:1.55;}
+
+  footer{background:var(--ink);color:#C9C2B8;padding:40px 0;border-top:none;}
+  footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;align-items:center;}
+  footer .fb{display:flex;align-items:center;gap:9px;color:#fff;font-weight:800;}
+  footer .fb .dot{width:10px;height:10px;border-radius:50%;background:var(--carrot);}
+  footer .meta{font-size:12.5px;font-family:"IBM Plex Mono",monospace;color:#8E867B;}
+
+  /* reveal animation */
+  .reveal{opacity:0;transform:translateY(16px);transition:opacity .6s cubic-bezier(.2,.7,.3,1),transform .6s cubic-bezier(.2,.7,.3,1);}
+  .reveal.in{opacity:1;transform:none;}
+
+  @media(prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto;}
+    .reveal{opacity:1;transform:none;transition:none;}
+  }
+
+  /* responsive */
+  @media(max-width:860px){
+    .grid-2,.grid-3,.stats,.tod,.road,.final{grid-template-columns:1fr;}
+    .stats{grid-template-columns:1fr 1fr;}
+    .versus{grid-template-columns:1fr;}
+    .versus .v-mid{padding:10px;}
+    .seg-row{grid-template-columns:1fr;gap:4px;}
+  }
+  @media(max-width:560px){
+    .stats{grid-template-columns:1fr;}
+    .quad-grid{grid-template-columns:1fr;}
+    section{padding:56px 0;}
+    .finding{grid-template-columns:1fr;gap:6px;}
+  }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<div class="nav">
+  <div class="nav-inner">
+    <div class="brand"><span class="dot"></span>당근 포장주문 전략</div>
+    <nav class="nav-links">
+      <a href="#summary">요약</a>
+      <a href="#problem">문제정의</a>
+      <a href="#dims">행동차원</a>
+      <a href="#matrix">매트릭스</a>
+      <a href="#segment">세그먼트</a>
+      <a href="#gtm">GTM</a>
+      <a href="#roadmap">로드맵</a>
+      <a href="#risk">리스크</a>
+      <a href="#final">결론</a>
+    </nav>
+  </div>
+</div>
+
+<!-- HERO -->
+<header class="hero">
+  <div class="wrap">
+    <span class="eyebrow">KARROT · 포장주문 SUB-TYPING 전략 리포트</span>
+    <h1>포장하면<br><span class="accent">당근.</span></h1>
+    <p class="sub">비워진 ‘동네 픽업’ 카테고리를 사용자 행동으로 선점하는 2x2 시장 세분화 설계</p>
+    <p class="lede">당근은 “수수료 0%”라는 공급자(B2B) 메시지로는 1위 인식을 만들 수 없다. 배민·쿠팡이츠가 비워둔 “근거리·즉시성·발견형 픽업” 영역을 사용자 행동 기준으로 sub-typing해 “동네 픽업 = 당근”이라는 카테고리를 새로 만들어야 한다.</p>
+
+    <!-- versus thesis -->
+    <div class="versus reveal">
+      <div class="side v-rival">
+        <div class="v-lab">배민 · 쿠팡이츠</div>
+        <div class="v-name">배달 · 원거리 · 라이더</div>
+        <div class="v-desc">조리식(치킨·피자)을 배달로 원거리까지 해결. 상권·목적형 검색에 최적화된 양강 구도.</div>
+      </div>
+      <div class="v-mid">VS</div>
+      <div class="side v-carrot">
+        <div class="v-lab">당근</div>
+        <div class="v-name">걸어서 · 동네 · 즉시</div>
+        <div class="v-desc">사전완제(베이커리·신선·반찬)를 도보권에서 대기 0분 픽업. 주거지·발견형 트래픽의 보고.</div>
+      </div>
+    </div>
+
+    <!-- stat strip -->
+    <div class="stats reveal">
+      <div class="stat is-carrot"><div class="num tnum">31.5<span class="u">%</span></div><div class="lab">배달앱 매출 中 포장 비중<br>(소비자공익네트워크 502개 점주, 2025.4)</div></div>
+      <div class="stat"><div class="num tnum">~5<span class="u">%</span></div><div class="lab">배민 내 픽업 비중<br>1위 사업자도 인식 미선점</div></div>
+      <div class="stat"><div class="num tnum">2,000<span class="u">만</span></div><div class="lab">당근 MAU<br>(누적 가입 4,300만)</div></div>
+      <div class="stat"><div class="num tnum">200<span class="u">만</span></div><div class="lab">비즈프로필 누적<br>(2022년 60만 → 2025년)</div></div>
+    </div>
+  </div>
+</header>
+
+<!-- SUMMARY / TL;DR -->
+<section id="summary">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="sec-no">TL;DR</span>
+      <div>
+        <h2 class="sec-title">핵심 요약 한눈에</h2>
+        <p class="sec-sub">세 문장으로 압축한 전략의 뼈대. 상세 근거는 아래 섹션에서 데이터로 전개한다.</p>
+      </div>
+    </div>
+    <div class="grid-3">
+      <div class="card tldr-card reveal">
+        <span class="k mono">01</span>
+        <h4>메시지를 B2B→B2C로</h4>
+        <p>“수수료 0%”는 점주용 메시지다. 사용자 픽업 행동을 직접 유발하지 못한다. 배민·쿠팡이 비워둔 “근거리·즉시성·발견형 픽업”을 행동 기준으로 쪼개 “동네 픽업 = 당근”이라는 카테고리를 새로 만들어야 한다. 포장은 이미 배달앱 매출의 31.5%지만 배민 내 픽업 비중은 약 5%로, 1위 사업자도 인식을 선점하지 못한 무주공산이다.</p>
+      </div>
+      <div class="card tldr-card reveal">
+        <span class="k mono">02</span>
+        <h4>5개 매트릭스로 시장 분해</h4>
+        <p>조리시점×취식시점 / 할인×거리 / 의사결정속도×빈도 / 목적×시간대 / 공급밀도×트래픽 — 5개의 서로 다른 2x2로 시장을 쪼개면, 당근이 즉시 승리할 세그먼트는 “퇴근길 베이커리·반찬·청과 즉시픽업”과 “동네 단골 카페·반찬 계획형 재픽업”으로 좁혀진다.</p>
+      </div>
+      <div class="card tldr-card reveal">
+        <span class="k mono">03</span>
+        <h4>우선순위는 즉시→단골→공동구매</h4>
+        <p>① 즉시성 높은 신선·디저트 카테고리 깃발 꽂기 → ② 단골 재주문 락인 → ③ 공동구매형 동네 묶음픽업 확장. 1위 인식의 핵심 지표는 점유율이 아니라 “포장하면 당근” 상기율(top-of-mind)과 주간 재픽업률이다.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- KEY FINDINGS -->
+<section id="findings">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="sec-no mono">KEY</span>
+      <div>
+        <h2 class="sec-title">리서치 핵심 발견 5</h2>
+        <p class="sec-sub">시장 데이터와 경쟁사 정책에서 도출한, 전략의 전제가 되는 사실들.</p>
+      </div>
+    </div>
+
+    <div class="finding reveal">
+      <div class="fno">01</div>
+      <div>
+        <h4>포장 시장은 배달앱이 본격 수익화하기 직전의 “무주공산”이다</h4>
+        <p>배민은 2025년 4월 14일부터 <span class="hl">5년간 무료였던 포장에 6.8% 중개수수료를 전면 부과</span>했고, “2025년 = 픽업의 해”를 선언했다. 그러나 배민 내 픽업 비중은 약 5%(한 자릿수 중반)에 머문다. 쿠팡이츠만 포장 무료 정책을 2026년 3월까지 연장 중이다. 즉, 1위 사업자도 아직 포장에서 압도적 인식을 갖지 못했다.</p>
+      </div>
+    </div>
+
+    <div class="finding reveal">
+      <div class="fno">02</div>
+      <div>
+        <h4>당근의 진짜 자산은 “수수료 0%”가 아니라 “동네 트래픽 + 발견 맥락”이다</h4>
+        <p>당근 MAU 약 2,000만(누적가입 4,300만), 비즈프로필 누적 200만 개(2022년 60만 → 2025년 200만). 2024년 별도 매출 1,891억 원·영업이익 376억 원(전년比 3.8배), 연결 영업이익 25억·당기순이익 84억으로 첫 연결 흑자 전환(2024 사업보고서, 2025.3.28 공시). 이 매출은 사실상 광고가 전부로, <span class="hl">광고 매출 1,889억 원이 전체의 약 99%</span>를 차지하며 전년比 48% 증가했다. 즉 수수료 0%는 지속가능한 차별점이 아니라 초기 침투용 미끼다 — 업계는 입점이 충분해지면 당근도 수수료를 도입할 것으로 본다.</p>
+      </div>
+    </div>
+
+    <div class="finding reveal">
+      <div class="fno">03</div>
+      <div>
+        <h4>사용자 픽업 행동은 시간대·카테고리·즉시성으로 뚜렷하게 갈린다</h4>
+        <p>요기요 데이터 기준 아침엔 샌드위치, 저녁엔 족발·보쌈, 주중엔 샐러드, 주말엔 찜·탕 주문이 많고, <span class="hl">포장 가게의 76%가 20분 이내 픽업, 그중 23%는 “즉시 픽업”</span>으로 설정했다. 포장 카테고리 순위는 치킨 &gt; 족발·보쌈 &gt; 찜·탕 &gt; 샐러드 &gt; 일식·돈까스. 카페·디저트·도시락·죽·분식은 조리가 짧아 즉시성이 가장 높다. 요기요 포장 주문은 2021년 5월 대비 2023년 5월 161% 증가했다.</p>
+      </div>
+    </div>
+
+    <div class="finding reveal">
+      <div class="fno">04</div>
+      <div>
+        <h4>“즉시 픽업”과 “계획형 예약 픽업”은 완전히 다른 시장이다</h4>
+        <p>투썸플레이스는 자사앱 ‘투썸하트’(회원 약 770만, 3년새 75%↑)를 통한 케이크 예약이 올 1~4월 전년 동기比 30% 증가했고, 픽업 예약이 가장 활발한 시간대는 가족모임이 시작되는 점심 직전 오전 10~11시(계획형). 반면 <span class="hl">스타벅스 사이렌오더는 한국 전체 주문의 약 40%</span>(아·태 14개국 중 최고, 누적 7억건 돌파)를 차지하는 즉시·단골형 픽업이다. 당근은 이 두 축을 따로 공략해야 한다.</p>
+      </div>
+    </div>
+
+    <div class="finding reveal">
+      <div class="fno">05</div>
+      <div>
+        <h4>후발주자는 “더 나은 배달앱”이 아니라 “새로운 카테고리”로 이겨왔다</h4>
+        <p>CJ 비비고 왕교자(냉동만두 후발 → 출시 1년 만에 1위), 7up(Uncola), 버거킹(“Have it your way”) 등 모두 1위와 정반대 축을 잡아 sub-typing했다. <span class="hl">당근의 정반대 축은 “배달비·원거리·라이더” vs “걸어서·동네·즉시”</span>다. 실제로 당근은 ‘픽업백’ 1만 개를 완판시키며 “산책 겸 포장”이라는 행동을 굿즈로 코드화했고, 9월 일평균 픽업 주문이 8월 대비 2배 증가했다.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 1. PROBLEM DEFINITION -->
+<section id="problem">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="sec-no mono">01</span>
+      <div>
+        <h2 class="sec-title">문제 정의</h2>
+        <p class="sec-sub">포장(픽업) 시장 구조와 핵심 경쟁 구조, 그리고 당근 현 전략의 한계.</p>
+      </div>
+    </div>
+
+    <p class="card reveal" style="margin-bottom:22px;">2025년 온라인 음식 서비스(배달) 거래액은 사상 첫 <b>40조 원 돌파</b>가 유력하다(2024년 36.99조 원, 2025년 1~11월 누적 37.6조 원). 한국 외식산업 전체는 약 <b>110조 원</b> 규모다. 배달앱은 ‘배민·쿠팡 양강’ 구도로 재편됐고, 서울에서는 쿠팡이츠가 배민을 추월(2025년 8월 카드결제 2,113억 vs 배민 1,605억)했다.</p>
+
+    <div class="grid-2 reveal" style="margin-bottom:22px;">
+      <div class="chart-card">
+        <p class="ct">배달앱 점유율 — 양강 구도</p>
+        <p class="cs">2025.9 기준 · 단위 % (조사기관별 편차 있음)</p>
+        <div class="chart-box h-260"><canvas id="cShare"></canvas></div>
+        <p class="cs" style="margin:14px 0 0;">MAU: 배민 약 2,230만 · 쿠팡이츠 1,058만 · 요기요 502만. 당근이 정면으로 이길 수 없는 “배달 전장”이다.</p>
+      </div>
+      <div class="chart-card">
+        <p class="ct">포장(픽업) 중개수수료 비교</p>
+        <p class="cs">막대=대표·상한 수수료(%) · 0%는 무료 정책</p>
+        <div class="chart-box h-260"><canvas id="cFee"></canvas></div>
+        <p class="cs" style="margin:14px 0 0;">배민이 포장을 유료화하며 “무료 클러스터(당근·쿠팡이츠·토스)”와 “유료 클러스터”가 갈렸다.</p>
+      </div>
+    </div>
+
+    <div class="tbl-wrap reveal" style="margin-bottom:30px;">
+      <table class="dt">
+        <thead><tr><th>플랫폼</th><th>포장 수수료</th><th>비고</th></tr></thead>
+        <tbody>
+          <tr><td><b>배민</b></td><td class="num">6.8%<span style="font-weight:400;color:var(--slate);"> +VAT</span></td><td><span class="pill paid">유료</span> 2025.4.14 전면 유료화 · 배달 중개 2.0~7.8%</td></tr>
+          <tr><td><b>쿠팡이츠</b></td><td class="num">0%</td><td><span class="pill free">무료</span> 2026.3까지 연장</td></tr>
+          <tr><td><b>요기요</b></td><td class="num">2.7~7.7%</td><td><span class="pill paid">유료</span></td></tr>
+          <tr><td><b>네이버 주문</b></td><td class="num">2.35~2.90%</td><td>판매자 등급·매출 구간별</td></tr>
+          <tr><td><b>카카오</b></td><td class="num">—</td><td>요기요와 제휴(카카오맵→요기요 연동)</td></tr>
+          <tr><td><b>토스오더</b></td><td class="num">0원</td><td><span class="pill free">무료</span> 픽업주문</td></tr>
+          <tr style="background:var(--carrot-tint) !important;"><td><b style="color:var(--carrot-deep);">당근</b></td><td class="num" style="color:var(--carrot-deep);">0%</td><td><span class="pill zero">중개·광고 모두 무료</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 style="font-size:19px;margin:0 0 4px;">당근 현재 전략의 한계</h3>
+    <p style="color:var(--slate);font-size:14.5px;margin:0 0 6px;">공식 메시지는 “수수료 0%, 지역 사용자-업주 연결”. 그러나 4가지 한계가 있다.</p>
+    <ol class="limit-list reveal">
+      <li><b>0% 수수료는 B2B(점주)용 메시지</b>여서 B2C 사용자의 픽업 행동을 직접 유발하지 못한다.</li>
+      <li><b>수익 구조상 영속 불가능</b>하다 — 광고가 매출의 99% 캐시카우이고, 포장 자체는 무수익이다.</li>
+      <li><b>환불·분쟁 CS 체계가 전문 배달앱 대비 약하다.</b></li>
+      <li><b>“동네 연결”은 추상적 비전 슬로건</b>이라 어떤 사용자가 언제 왜 픽업하는지를 설명하지 못한다. 따라서 행동 기반 sub-typing이 필요하다.</li>
+    </ol>
+
+    <div class="grid-3 reveal" style="margin-top:26px;">
+      <div class="chart-card">
+        <p class="ct">당근 광고 의존도</p>
+        <p class="cs">2024 별도 매출 구성</p>
+        <div class="chart-box h-200"><canvas id="cAd"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <p class="ct">비즈프로필 누적</p>
+        <p class="cs">단위 만 개</p>
+        <div class="chart-box h-200"><canvas id="cBiz"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <p class="ct">픽업 대기시간 분포</p>
+        <p class="cs">요기요 포장 가게 기준</p>
+        <div class="chart-box h-200"><canvas id="cWait"></canvas></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 2. BEHAVIOR DIMENSIONS -->
+<section id="dims">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="sec-no mono">02</span>
+      <div>
+        <h2 class="sec-title">핵심 행동 차원 13</h2>
+        <p class="sec-sub">시장을 쪼갤 때 쓸 행동·상황 축 후보. 추상적 슬로건이 아니라 “언제·어디서·왜 픽업하는가”를 설명하는 변수들.</p>
+      </div>
+    </div>
+    <div class="tbl-wrap reveal">
+      <table class="dt">
+        <thead><tr><th style="width:38px;">#</th><th style="width:130px;">차원</th><th style="width:200px;">양극</th><th>왜 중요한가</th></tr></thead>
+        <tbody>
+          <tr><td class="dim-badge">1</td><td><b>조리시점</b><br><span style="font-size:12px;color:var(--slate);">생산시점</span></td><td class="pole">즉시생산<span class="sep">↔</span>사전완제</td><td>떡·베이커리·청과·정육·반찬은 이미 만들어져 있어 대기=0. 즉시픽업 UX의 핵심.</td></tr>
+          <tr><td class="dim-badge">2</td><td><b>취식시점</b></td><td class="pole">즉시취식<span class="sep">↔</span>지연취식</td><td>퇴근길 저녁거리는 지연취식 → 시간여유, 점심 혼밥은 즉시취식 → 속도 민감.</td></tr>
+          <tr><td class="dim-badge">3</td><td><b>거리</b></td><td class="pole">도보권<span class="sep">↔</span>차량/원거리</td><td>배민·쿠팡은 배달로 원거리 해결. 당근은 도보 500m~1km가 핵심 전장.</td></tr>
+          <tr><td class="dim-badge">4</td><td><b>할인 민감도</b></td><td class="pole">고가할인<span class="sep">↔</span>공동구매</td><td>고가 메뉴는 절대금액 할인(치킨 7천원), 저가는 묶음/공동구매 효율이 큼.</td></tr>
+          <tr><td class="dim-badge">5</td><td><b>의사결정 속도</b></td><td class="pole">충동<span class="sep">↔</span>계획</td><td>충동=즉시픽업·지도탐색, 계획=예약픽업(케이크·도시락).</td></tr>
+          <tr><td class="dim-badge">6</td><td><b>빈도</b></td><td class="pole">일상(주3회+)<span class="sep">↔</span>가끔</td><td>일상은 단골 락인, 가끔은 발견·프로모션 유입.</td></tr>
+          <tr><td class="dim-badge">7</td><td><b>주문 유형</b></td><td class="pole">재주문(단골)<span class="sep">↔</span>신규(발견)</td><td>재주문은 1탭 UX, 신규는 동네지도 노출이 핵심.</td></tr>
+          <tr><td class="dim-badge">8</td><td><b>시간대</b></td><td class="pole">아침/점심/저녁/야식</td><td>요기요 데이터상 카테고리가 시간대별로 완전히 다름.</td></tr>
+          <tr><td class="dim-badge">9</td><td><b>음식 카테고리</b></td><td class="pole">신선·디저트<span class="sep">↔</span>조리식</td><td>베이커리·청과·정육·떡 = 즉시성, 치킨·피자 = 조리대기.</td></tr>
+          <tr><td class="dim-badge">10</td><td><b>목적</b></td><td class="pole">혼밥/간식<span class="sep">↔</span>회식/모임</td><td>1인가구 815.6만(2025) 혼밥 일상화, 모임은 케이크·대용량.</td></tr>
+          <tr><td class="dim-badge">11</td><td><b>공급 밀도</b></td><td class="pole">고밀도 상권<span class="sep">↔</span>저밀도 주거</td><td>당근은 주거지 도보권 밀도에서 배달앱 대비 우위.</td></tr>
+          <tr><td class="dim-badge">12</td><td><b>트래픽/유입</b></td><td class="pole">목적형 검색<span class="sep">↔</span>발견형 탐색</td><td>당근 동네지도·동네걷기는 발견형 트래픽의 보고.</td></tr>
+          <tr><td class="dim-badge">13</td><td><b>대기 허용도</b></td><td class="pole">즉시(0분)<span class="sep">↔</span>예약(시간지정)</td><td>즉시픽업 23% vs 예약형은 정반대 운영 설계 필요.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- 3. MATRICES -->
+<section id="matrix">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="sec-no mono">03</span>
+      <div>
+        <h2 class="sec-title">2x2 매트릭스 — 시장에 깃발 꽂기</h2>
+        <p class="sec-sub">가장 영향력 높은 차원 2개씩 조합한 5개의 영역 점유 지도. 배민·쿠팡이 점유한 칸과 당근이 깃발을 꽂을 칸을 색으로 구분한다.</p>
+      </div>
+    </div>
+
+    <!-- legend -->
+    <div class="legend reveal">
+      <div class="li"><span class="sw sw-primary"></span>당근 깃발(1순위 선점)</div>
+      <div class="li"><span class="sw sw-strong"></span>당근 우위</div>
+      <div class="li"><span class="sw sw-expand"></span>확장 영역</div>
+      <div class="li"><span class="sw sw-rival"></span>배민·쿠팡 점유</div>
+      <div class="li"><span class="sw sw-dead"></span>난공불락 / 공백</div>
+    </div>
+
+    <!-- Matrix A -->
+    <div class="matrix-block reveal">
+      <div class="matrix-head"><span class="matrix-tag mono">MATRIX A</span><h3 class="matrix-name">조리시점 × 취식시점</h3></div>
+      <div class="axes">
+        <span class="axis-pill"><b>X</b> 조리시점 <span class="poles">즉시생산<span class="arrow">→</span>사전완제</span></span>
+        <span class="axis-pill"><b>Y</b> 취식시점 <span class="poles">지연취식<span class="arrow">↕</span>즉시취식</span></span>
+      </div>
+      <div class="quad-grid">
+        <div class="quad q-rival">
+          <div class="coord">즉시생산 × 지연취식</div>
+          <span class="own">배민·쿠팡 점유</span>
+          <p class="qt">치킨 · 피자 · 족발</p>
+          <p class="qd">조리 20~30분 대기. 배민·쿠팡이 깃발 꽂은 영역.</p>
+        </div>
+        <div class="quad q-primary">
+          <div class="coord">사전완제 × 지연취식</div>
+          <span class="own"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 3v18M5 4h11l-2 3 2 3H5"/></svg>당근 1순위 깃발</span>
+          <p class="qt">베이커리 · 떡 · 청과 · 정육 · 반찬</p>
+          <p class="qd">대기 0분, 퇴근길 저녁거리. 배민/쿠팡이 약한 영역.</p>
+        </div>
+        <div class="quad q-strong">
+          <div class="coord">즉시생산 × 즉시취식</div>
+          <span class="own">속도 경쟁</span>
+          <p class="qt">분식 · 국밥 · 카페음료</p>
+          <p class="qd">점심 혼밥. 조리 속도로 경쟁하는 칸.</p>
+        </div>
+        <div class="quad q-expand">
+          <div class="coord">사전완제 × 즉시취식</div>
+          <span class="own">편의점·카페 경쟁</span>
+          <p class="qt">샌드위치 · 김밥 · 샐러드</p>
+          <p class="qd">편의점/카페와 경쟁하는 영역.</p>
+        </div>
+      </div>
+      <div class="insight">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M12 8v5l3 2"/></svg>
+        <div>배민·쿠팡은 “즉시생산×지연취식(치킨/피자)”에 깃발을 꽂았다. 당근은 정반대인 <b>“사전완제×지연취식(베이커리/신선/반찬)”</b>에서 무경쟁 1위를 만들 수 있다.</div>
+      </div>
+    </div>
+
+    <!-- Matrix B -->
+    <div class="matrix-block reveal">
+      <div class="matrix-head"><span class="matrix-tag mono">MATRIX B</span><h3 class="matrix-name">할인 × 거리</h3></div>
+      <div class="axes">
+        <span class="axis-pill"><b>X</b> 거리 <span class="poles">가까움<span class="arrow">→</span>멀다</span></span>
+        <span class="axis-pill"><b>Y</b> 할인구조 <span class="poles">공동구매<span class="arrow">↕</span>고가할인</span></span>
+      </div>
+      <div class="quad-grid">
+        <div class="quad q-primary">
+          <div class="coord">가까움 × 공동구매</div>
+          <span class="own"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 3v18M5 4h11l-2 3 2 3H5"/></svg>당근 고유 영역</span>
+          <p class="qt">동네 이웃 묶음픽업</p>
+          <p class="qd">올웨이즈식 팀구매. 배달앱은 구조적으로 불가능.</p>
+        </div>
+        <div class="quad q-dead">
+          <div class="coord">멀다 × 공동구매</div>
+          <span class="own">난공불락</span>
+          <p class="qt">배달비가 할인 잠식</p>
+          <p class="qd">누구도 못 푸는 구역.</p>
+        </div>
+        <div class="quad q-strong">
+          <div class="coord">가까움 × 고가할인</div>
+          <span class="own">정면 경쟁 가능</span>
+          <p class="qt">동네 치킨·족발 도보픽업</p>
+          <p class="qd">배민 픽업과 정면 경쟁이 가능한 구역.</p>
+        </div>
+        <div class="quad q-rival">
+          <div class="coord">멀다 × 고가할인</div>
+          <span class="own">배민·쿠팡 점유</span>
+          <p class="qt">배민·쿠팡 배달</p>
+          <p class="qd">당근 진입 불가.</p>
+        </div>
+      </div>
+      <div class="insight">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M12 8v5l3 2"/></svg>
+        <div>당근은 <b>“가까움” 축 전체 + “공동구매”</b>를 독점할 수 있다. 거리가 가까워 배달비가 0이므로 할인 여력이 그대로 사용자 혜택이 된다.</div>
+      </div>
+    </div>
+
+    <!-- Matrix C -->
+    <div class="matrix-block reveal">
+      <div class="matrix-head"><span class="matrix-tag mono">MATRIX C</span><h3 class="matrix-name">의사결정 속도 × 빈도</h3></div>
+      <div class="axes">
+        <span class="axis-pill"><b>X</b> 의사결정 <span class="poles">충동<span class="arrow">→</span>계획</span></span>
+        <span class="axis-pill"><b>Y</b> 빈도 <span class="poles">일상<span class="arrow">↕</span>가끔</span></span>
+      </div>
+      <div class="quad-grid">
+        <div class="quad q-primary">
+          <div class="coord">충동 × 일상</div>
+          <span class="own"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 3v18M5 4h11l-2 3 2 3H5"/></svg>발견 UX 핵심</span>
+          <p class="qt">퇴근길 “오늘 뭐 먹지” 즉시픽업</p>
+          <p class="qd">동네지도 발견 UX의 핵심. 당근 트래픽과 가장 정합.</p>
+        </div>
+        <div class="quad q-strong">
+          <div class="coord">계획 × 일상</div>
+          <span class="own">단골 락인</span>
+          <p class="qt">단골 카페 1탭 재픽업</p>
+          <p class="qd">사이렌오더형 락인.</p>
+        </div>
+        <div class="quad q-strong">
+          <div class="coord">충동 × 가끔</div>
+          <span class="own">당근 우위</span>
+          <p class="qt">산책 중 발견</p>
+          <p class="qd">‘픽업백’·동네걷기 연계.</p>
+        </div>
+        <div class="quad q-expand">
+          <div class="coord">계획 × 가끔</div>
+          <span class="own">확장 영역</span>
+          <p class="qt">생일케이크·명절도시락 예약픽업</p>
+          <p class="qd">투썸 오전10~11시형 수요.</p>
+        </div>
+      </div>
+      <div class="insight">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M12 8v5l3 2"/></svg>
+        <div>당근은 “충동×일상”과 “충동×가끔”의 <b>발견형 트래픽</b>을 동네지도·동네걷기로 이미 보유. 여기에 즉시픽업을 붙이는 게 가장 자연스럽다.</div>
+      </div>
+    </div>
+
+    <!-- Matrix D -->
+    <div class="matrix-block reveal">
+      <div class="matrix-head"><span class="matrix-tag mono">MATRIX D</span><h3 class="matrix-name">목적 × 시간대</h3></div>
+      <div class="axes">
+        <span class="axis-pill"><b>X</b> 목적 <span class="poles">혼밥·간식<span class="arrow">→</span>모임·회식</span></span>
+        <span class="axis-pill"><b>Y</b> 시간대 <span class="poles">저녁/야식<span class="arrow">↕</span>낮</span></span>
+      </div>
+      <div class="quad-grid">
+        <div class="quad q-strong">
+          <div class="coord">혼밥 × 저녁</div>
+          <span class="own">당근 우위</span>
+          <p class="qt">1인 베이커리·반찬·간식</p>
+          <p class="qd">1인가구 815.6만의 핵심.</p>
+        </div>
+        <div class="quad q-rival">
+          <div class="coord">모임 × 저녁</div>
+          <span class="own">배민·쿠팡 점유</span>
+          <p class="qt">치킨·피자 대용량</p>
+          <p class="qd">배달앱 강세 영역.</p>
+        </div>
+        <div class="quad q-primary">
+          <div class="coord">혼밥 × 낮</div>
+          <span class="own"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 3v18M5 4h11l-2 3 2 3H5"/></svg>전환 동기 최강</span>
+          <p class="qt">점심 도시락·샐러드·김밥 즉시픽업</p>
+          <p class="qd">1인분은 배달비 부담 커 픽업 전환 동기 최강.</p>
+        </div>
+        <div class="quad q-expand">
+          <div class="coord">모임 × 낮</div>
+          <span class="own">확장 영역</span>
+          <p class="qt">브런치·케이크 예약</p>
+          <p class="qd">예약픽업으로 확장 가능.</p>
+        </div>
+      </div>
+      <div class="insight">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M12 8v5l3 2"/></svg>
+        <div>혼밥 축(낮·저녁) 전체가 당근에 유리. <b>1인분은 배달비 부담이 상대적으로 커 픽업 전환 동기가 가장 강하다.</b></div>
+      </div>
+    </div>
+
+    <!-- Matrix E -->
+    <div class="matrix-block reveal">
+      <div class="matrix-head"><span class="matrix-tag mono">MATRIX E</span><h3 class="matrix-name">공급밀도 × 트래픽 유입</h3></div>
+      <div class="axes">
+        <span class="axis-pill"><b>X</b> 공급밀도 <span class="poles">저밀도 주거<span class="arrow">→</span>고밀도 상권</span></span>
+        <span class="axis-pill"><b>Y</b> 트래픽 <span class="poles">발견형 탐색<span class="arrow">↕</span>목적형 검색</span></span>
+      </div>
+      <div class="quad-grid">
+        <div class="quad q-primary">
+          <div class="coord">저밀도 주거 × 발견형</div>
+          <span class="own"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 3v18M5 4h11l-2 3 2 3H5"/></svg>당근 독점 구간</span>
+          <p class="qt">주거지 도보권 동네지도 발견</p>
+          <p class="qd">배달앱이 닿지 못하는 구조적 해자.</p>
+        </div>
+        <div class="quad q-strong">
+          <div class="coord">고밀도 상권 × 발견형</div>
+          <span class="own">당근 우위</span>
+          <p class="qt">동네걷기·산책 픽업</p>
+          <p class="qd">발견형 트래픽 강점.</p>
+        </div>
+        <div class="quad q-strong">
+          <div class="coord">저밀도 주거 × 목적형</div>
+          <span class="own">당근 우위</span>
+          <p class="qt">단골 재주문</p>
+          <p class="qd">주거지 단골 락인.</p>
+        </div>
+        <div class="quad q-rival">
+          <div class="coord">고밀도 상권 × 목적형</div>
+          <span class="own">배민·네이버 점유</span>
+          <p class="qt">네이버 검색·배민</p>
+          <p class="qd">당근 약세 영역.</p>
+        </div>
+      </div>
+      <div class="insight">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M12 8v5l3 2"/></svg>
+        <div>당근의 구조적 해자는 <b>주거지(저밀도) + 발견형 트래픽</b>. 배달앱은 상권·목적형 검색에 최적화되어 있어 이 칸이 비어 있다.</div>
+      </div>
+    </div>
+
+    <!-- time-of-day support -->
+    <h3 style="font-size:18px;margin:38px 0 4px;">참고 — 시간대별 포장 카테고리 (요기요 데이터)</h3>
+    <p style="color:var(--slate);font-size:14px;margin:0 0 4px;">시간대마다 픽업 카테고리가 완전히 다르다는 것이 매트릭스 C·D의 행동 근거다.</p>
+    <div class="tod reveal">
+      <div class="slot"><div class="t">아침</div><div class="m">샌드위치</div><div class="d">간편·즉시취식</div></div>
+      <div class="slot"><div class="t">주중</div><div class="m">샐러드</div><div class="d">혼밥·계획형</div></div>
+      <div class="slot"><div class="t">저녁</div><div class="m">족발·보쌈</div><div class="d">지연취식·모임</div></div>
+      <div class="slot"><div class="t">주말·야식</div><div class="m">찜·탕</div><div class="d">대용량·모임</div></div>
+    </div>
+    <div class="chart-card reveal" style="margin-top:18px;">
+      <p class="ct">포장 카테고리 순위</p>
+      <p class="cs">요기요 기준 · 순위(랭킹) 시각화이며 절대 거래량 아님</p>
+      <div class="chart-box h-220"><canvas id="cCat"></canvas></div>
+    </div>
+  </div>
+</section>
+
+<!-- 4. SEGMENT STRATEGY -->
+<section id="segment">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="sec-no mono">04</span>
+      <div>
+        <h2 class="sec-title">세그먼트별 전략</h2>
+        <p class="sec-sub">매트릭스에서 도출한 4개 핵심 세그먼트. 각 세그먼트의 니즈/페인포인트와 가격·UX·운영·성장 전략.</p>
+      </div>
+    </div>
+    <div class="grid-2">
+      <!-- seg 1 -->
+      <div class="seg reveal">
+        <div class="seg-top">
+          <span class="seg-no mono">SEG 01</span>
+          <div class="seg-name">퇴근길 신선·디저트 즉시픽업러</div>
+          <div class="seg-src">매트릭스 A · D 교집합</div>
+        </div>
+        <div class="seg-body">
+          <div class="seg-row"><div class="lab">니즈·페인</div><div class="val">배달비 아깝고, 저녁거리·간식을 도보권에서 대기 없이. 트리거: 퇴근 시간 + 동네지도 알림</div></div>
+          <div class="seg-row"><div class="lab">가격</div><div class="val">무료(0%)를 사용자 혜택으로 전환 — “배달비 0원” 배지</div></div>
+          <div class="seg-row"><div class="lab">UX·제품</div><div class="val">동네지도에 “지금 바로 픽업 가능” 즉시 필터, 예상 픽업 5분, 1탭 결제(당근페이)</div></div>
+          <div class="seg-row"><div class="lab">운영</div><div class="val">사전완제 카테고리는 조리 대기 0 → “즉시 픽업” 라벨 표준화</div></div>
+          <div class="seg-row"><div class="lab">성장</div><div class="val">“퇴근길 픽업” 시간대 푸시 + 픽업백 굿즈로 행동 코드화</div></div>
+        </div>
+      </div>
+      <!-- seg 2 -->
+      <div class="seg reveal">
+        <div class="seg-top">
+          <span class="seg-no mono">SEG 02</span>
+          <div class="seg-name">동네 단골 카페·반찬 재픽업러</div>
+          <div class="seg-src">매트릭스 C · 계획×일상</div>
+        </div>
+        <div class="seg-body">
+          <div class="seg-row"><div class="lab">니즈·페인</div><div class="val">매일/매주 같은 가게. 매번 새로 주문하는 번거로움</div></div>
+          <div class="seg-row"><div class="lab">UX·제품</div><div class="val">사이렌오더형 “최근 픽업 재주문” 첫 화면 고정, 단골 스탬프</div></div>
+          <div class="seg-row"><div class="lab">성장</div><div class="val">재픽업률 기반 추천 알고리즘, N회 픽업 시 동네 쿠폰</div></div>
+        </div>
+      </div>
+      <!-- seg 3 -->
+      <div class="seg reveal">
+        <div class="seg-top">
+          <span class="seg-no mono">SEG 03</span>
+          <div class="seg-name">동네 공동구매 묶음픽업러</div>
+          <div class="seg-src">매트릭스 B · 가까움×공동구매</div>
+        </div>
+        <div class="seg-body">
+          <div class="seg-row"><div class="lab">니즈·페인</div><div class="val">청과·정육·베이커리 대량을 싸게. 올웨이즈 팀구매 재구매율 80%가 수요를 검증</div></div>
+          <div class="seg-row"><div class="lab">가격</div><div class="val">이웃 N명 모이면 추가할인(가까워서 배달비 0 → 할인 여력 그대로 전가)</div></div>
+          <div class="seg-row"><div class="lab">UX·제품</div><div class="val">“우리 동네 3명 모집 중” 팀픽업, 당근 채팅/모임 연계</div></div>
+          <div class="seg-row"><div class="lab">운영</div><div class="val">점주는 한 번에 묶음 준비 → 회전율↑</div></div>
+        </div>
+      </div>
+      <!-- seg 4 -->
+      <div class="seg reveal">
+        <div class="seg-top">
+          <span class="seg-no mono">SEG 04</span>
+          <div class="seg-name">이벤트 예약픽업러</div>
+          <div class="seg-src">매트릭스 C · 계획×가끔</div>
+        </div>
+        <div class="seg-body">
+          <div class="seg-row"><div class="lab">니즈·페인</div><div class="val">생일·명절·모임. 당일 품절이 페인포인트. 트리거: 기념일</div></div>
+          <div class="seg-row"><div class="lab">UX·제품</div><div class="val">시간 지정 예약픽업(투썸형 오전10~11시 수요), 픽업 알림</div></div>
+          <div class="seg-row"><div class="lab">성장</div><div class="val">동네생활·모임 연계 “이웃 추천 맛집 예약”</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 5. GTM -->
+<section id="gtm">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="sec-no mono">05</span>
+      <div>
+        <h2 class="sec-title">통합 GTM 전략</h2>
+        <p class="sec-sub">“1위 인식”은 점유율 추격이 아니라 카테고리 재정의에서 나온다.</p>
+      </div>
+    </div>
+
+    <div class="formula reveal">
+      <div class="flab">1위 인식 공식</div>
+      <div class="feq">
+        <span class="term">포장하면 당근</span>
+        <span class="op">=</span>
+        <span class="term">배달비 0 도보픽업</span><span class="op">×</span>
+        <span class="term">동네지도 발견</span><span class="op">×</span>
+        <span class="term">사전완제 즉시성</span>
+      </div>
+    </div>
+
+    <p class="card reveal" style="margin:22px 0 26px;">핵심 구조는 <b>카테고리 재정의</b>다. 배민이 “픽업의 해”로 즉시생산(치킨/피자) 픽업에 300억 원을 투자할 때, 당근은 정반대인 “사전완제 신선·디저트 + 도보 + 발견”이라는 sub-category를 선점한다. 메시지는 B2B “수수료 0%”를 B2C “배달비 0원, 걸어서 픽업”으로 번역 — 비전 슬로건이 아니라 행동 명령형 카피.</p>
+
+    <h3 style="font-size:18px;margin:0 0 4px;">핵심 타겟 세그먼트 우선순위</h3>
+    <p style="color:var(--slate);font-size:14px;margin:0 0 6px;">무경쟁·당근 트래픽 정합 순으로 공략한다.</p>
+    <div class="flow reveal">
+      <div class="step s1"><span class="rank mono">1</span><div class="sn">퇴근길 신선·디저트 즉시픽업러</div><div class="sd">가장 무경쟁 · 당근 트래픽과 정합</div></div>
+      <div class="arrow">→</div>
+      <div class="step"><span class="rank mono">2</span><div class="sn">동네 단골 재픽업러</div><div class="sd">락인 · 주간 재픽업률</div></div>
+      <div class="arrow">→</div>
+      <div class="step"><span class="rank mono">3</span><div class="sn">공동구매 묶음픽업러</div><div class="sd">당근 고유 해자</div></div>
+      <div class="arrow">→</div>
+      <div class="step"><span class="rank mono">4</span><div class="sn">이벤트 예약픽업러</div><div class="sd">확장</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- 6. ROADMAP -->
+<section id="roadmap">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="sec-no mono">06</span>
+      <div>
+        <h2 class="sec-title">실행 로드맵</h2>
+        <p class="sec-sub">Impact vs Feasibility 기준의 단기·중기·장기 실행안.</p>
+      </div>
+    </div>
+
+    <div class="road reveal">
+      <div class="lane">
+        <div class="when">0~3개월</div>
+        <div class="phase">단기</div>
+        <span class="impact">高 Impact · 高 Feasibility</span>
+        <ul>
+          <li>동네지도 “즉시 픽업 가능” 필터 + “배달비 0원” 배지</li>
+          <li>사전완제 카테고리(베이커리·떡·청과·정육·반찬·카페) 우선 입점 드라이브</li>
+          <li>1탭 재픽업(당근페이) + 픽업백 굿즈 시즌화</li>
+        </ul>
+      </div>
+      <div class="lane">
+        <div class="when">3~9개월</div>
+        <div class="phase">중기</div>
+        <span class="impact">高 Impact · 中 Feasibility</span>
+        <ul>
+          <li>단골 스탬프·재픽업 추천 알고리즘</li>
+          <li>시간 지정 예약픽업(이벤트 세그먼트)</li>
+          <li>퇴근길 시간대 행동 트리거 푸시</li>
+        </ul>
+      </div>
+      <div class="lane">
+        <div class="when">9~18개월</div>
+        <div class="phase">장기</div>
+        <span class="impact" style="color:var(--amber);background:var(--amber-tint);">高 Impact · 低 Feasibility</span>
+        <ul>
+          <li>동네 공동구매(팀픽업) — 올웨이즈 모델 로컬화</li>
+          <li>CS·환불 분쟁 체계 구축(신뢰 확보 후 선택적 수익화)</li>
+          <li>동네걷기·모임 데이터와 픽업 결합한 발견형 커머스</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="chart-card reveal" style="margin-top:24px;">
+      <p class="ct">Impact × Feasibility 우선순위 맵</p>
+      <p class="cs">오른쪽 위(高 Impact·高 Feasibility)부터 실행 · 점=실행 과제</p>
+      <div id="ifMap"></div>
+    </div>
+  </div>
+</section>
+
+<!-- 7. RISK -->
+<section id="risk">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="sec-no mono">07</span>
+      <div>
+        <h2 class="sec-title">리스크 분석</h2>
+        <p class="sec-sub">실패 가능성과 대응 전략.</p>
+      </div>
+    </div>
+    <div class="tbl-wrap reveal risk">
+      <table class="dt">
+        <thead><tr><th style="width:150px;">리스크</th><th>내용</th><th style="width:38%;">대응</th></tr></thead>
+        <tbody>
+          <tr><td><span class="rt">수익 부재</span></td><td>0% 수수료로 영속 불가</td><td class="resp">입점·트래픽 임계 후 광고형/선택적 프리미엄 수익화. 무료는 침투 미끼로 명확히 포지셔닝</td></tr>
+          <tr><td><span class="rt">배민 반격</span></td><td>“픽업의 해” 300억 투자</td><td class="resp">정면충돌 회피 — 배민이 약한 사전완제·도보·발견 영역에 집중</td></tr>
+          <tr><td><span class="rt">일회성 유입</span></td><td>쿠폰 의존 시 단골 미형성</td><td class="resp">재픽업률을 북극성 지표로, 쿠폰보다 1탭 UX·단골 락인 우선</td></tr>
+          <tr><td><span class="rt">CS·품질 분쟁</span></td><td>환불 체계 미비</td><td class="resp">픽업은 대면 수령이라 분쟁 적음. 즉시픽업·예약픽업 알림으로 노쇼 최소화</td></tr>
+          <tr><td><span class="rt">공급 밀도 부족</span></td><td>카테고리당 1~2개 브랜드뿐(2025.11)</td><td class="resp">사전완제 동네 소상공인(빵집·반찬가게·청과) 집중 온보딩</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- 8. FINAL -->
+<section id="final">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="sec-no mono">08</span>
+      <div>
+        <h2 class="sec-title">최종 요약 — 핵심 3</h2>
+        <p class="sec-sub">리포트 전체를 세 개의 전략으로 압축한다.</p>
+      </div>
+    </div>
+    <div class="final">
+      <div class="fcard reveal">
+        <div class="fn mono">01</div>
+        <h4>메시지를 행동으로 전환</h4>
+        <p><span class="em">“수수료 0%”(B2B)가 아니라 “배달비 0원·걸어서 즉시 픽업”(B2C 행동)</span>으로 메시지를 전환하라. 1위 인식은 점유율이 아니라 “포장하면 당근” 상기율에서 나온다.</p>
+      </div>
+      <div class="fcard reveal">
+        <div class="fn mono">02</div>
+        <h4>정반대 영역에 깃발</h4>
+        <p>배민·쿠팡이 깃발을 꽂은 “즉시생산·원거리·배달”의 정반대인 <span class="em">“사전완제(베이커리·신선·반찬)·도보·발견”</span> 영역에 깃발을 꽂아라. 이 칸은 비어 있고 당근 트래픽과 정합한다.</p>
+      </div>
+      <div class="fcard reveal">
+        <div class="fn mono">03</div>
+        <h4>즉시→단골→공동구매</h4>
+        <p>우선순위는 즉시픽업 → 단골 락인 → 동네 공동구매. <span class="em">올웨이즈 팀구매 재구매율 80%</span>가 입증하듯, 당근만의 해자는 “가까움 × 공동구매”이며 이것이 장기 수익화의 발판이다.</p>
+      </div>
+    </div>
+
+    <!-- recommendations -->
+    <h3 style="font-size:19px;margin:42px 0 4px;">실행 권고 (Recommendations)</h3>
+    <p style="color:var(--slate);font-size:14px;margin:0 0 16px;">시점별 구체 액션과 검증 지표.</p>
+    <ul class="rec-list reveal">
+      <li><span class="tag">이번 분기</span><div class="rtext"><b>동네지도에 “즉시 픽업 가능” 필터와 “배달비 0원” 배지</b>를 출시하고, 베이커리·떡·청과·정육·반찬·카페 등 사전완제 카테고리를 우선 온보딩하라. 벤치마크: 카테고리당 입점 가게 수, 즉시픽업 라벨 비율.</div></li>
+      <li><span class="tag">단골 락인</span><div class="rtext"><b>1탭 재픽업과 단골 스탬프</b>를 도입하고 <b>주간 재픽업률</b>을 북극성 지표로 삼아라. 재픽업률이 정체되면 쿠폰이 아니라 UX·추천 알고리즘을 강화하라.</div></li>
+      <li><span class="tag">공동구매 확장</span><div class="rtext">재픽업률·DAU가 임계치를 넘으면 <b>“우리 동네 팀픽업”</b>을 베타 출시하라. 올웨이즈식 N명 모집 할인을 청과·정육·베이커리에 적용.</div></li>
+      <li><span class="tag">수익화 시점</span><div class="rtext">입점 가게·픽업 거래가 충분히 쌓인 뒤에야 <b>광고형/선택적 프리미엄으로 수익화</b>하라. 초기에 수수료를 도입하면 유일한 차별점을 잃는다.</div></li>
+      <li><span class="tag">지표 전환</span><div class="rtext">배민과의 점유율 경쟁 지표를 버리고 <b>“포장하면 당근” 상기율(브랜드 서베이), 주간 재픽업률, 사전완제 카테고리 입점 밀도</b>를 핵심 KPI로 추적하라.</div></li>
+    </ul>
+
+    <!-- caveats -->
+    <div class="caveats reveal" style="margin-top:34px;">
+      <h4><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--slate)" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v4h1"/></svg>데이터 및 출처 유의사항 (Caveats)</h4>
+      <ol>
+        <li>포장이 배달앱 매출의 31.5%라는 수치는 소비자공익네트워크의 502개 점주 대상 설문(2025.4)으로, 플랫폼 거래 데이터가 아닌 점주 추정치다(비프랜차이즈 32.1%, 프랜차이즈 30.7%).</li>
+        <li>배민 픽업 비중은 “한 자릿수 중반”~“약 5%”로 회사 측 발언마다 편차가 있다.</li>
+        <li>당근 포장 “9월 일평균 주문 8월 대비 2배”는 성장률만 공개됐고 절대 건수는 비공개다.</li>
+        <li>올웨이즈 재구매율 80%는 2021년 9월 출시 직후 회사(레브잇) 발표치로, 초기 성장 단계 수치다.</li>
+        <li>스타벅스 미국 모바일오더 31%는 2023년 12월 기준(GeekWire/Starbucks 실적) 시점값이며, 한국 사이렌오더 40%와 측정 기준·시점이 다르다.</li>
+        <li>Euromonitor의 외식 110조 원·포장 24%(2029) 등은 일부 전망치(예측)이며 실현치가 아니다.</li>
+        <li>점유율 수치는 조사기관(와이즈앱/모바일인덱스/카드결제 기준)에 따라 편차가 있다.</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div class="fb"><span class="dot"></span>당근 포장주문 Sub-typing 전략 리포트</div>
+    <div class="meta">2x2 MATRIX × 5 · BEHAVIOR-BASED SEGMENTATION · GTM</div>
+  </div>
+</footer>
+
+<script>
+(function(){
+  "use strict";
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ---------- scroll reveal ---------- */
+  var revealEls = Array.prototype.slice.call(document.querySelectorAll('.reveal'));
+  if(reduce || !('IntersectionObserver' in window)){
+    revealEls.forEach(function(el){el.classList.add('in');});
+  } else {
+    var rObs = new IntersectionObserver(function(entries){
+      entries.forEach(function(e){ if(e.isIntersecting){ e.target.classList.add('in'); rObs.unobserve(e.target);} });
+    }, {threshold:0.12, rootMargin:'0px 0px -8% 0px'});
+    revealEls.forEach(function(el){ rObs.observe(el); });
+  }
+
+  /* ---------- chart theme ---------- */
+  var INK='#1A1411', SLATE='#857C72', LINE='#ECE7DF', CARROT='#FF6F0F', CARROT_D='#D9530A',
+      LEAF='#1E875A', AMBER='#B5811A', R1='#8A8178', R2='#B8B2A8', R3='#D6D0C6';
+  if(window.Chart){
+    Chart.defaults.font.family = "'Pretendard',-apple-system,'Malgun Gothic',sans-serif";
+    Chart.defaults.font.size = 12.5;
+    Chart.defaults.color = SLATE;
+    Chart.defaults.plugins.legend.labels.boxWidth = 12;
+    Chart.defaults.plugins.legend.labels.boxHeight = 12;
+    Chart.defaults.plugins.legend.labels.padding = 14;
+  }
+
+  var built = {};
+  function build(id, fn){
+    if(built[id]) return; built[id]=true;
+    var c = document.getElementById(id); if(!c || !window.Chart) return;
+    try{ fn(c); }catch(e){ /* fail silently, fallbacks elsewhere */ }
+  }
+
+  function charts(){
+    /* delivery share donut */
+    build('cShare', function(c){
+      new Chart(c, {type:'doughnut',
+        data:{labels:['배민 59.75%','쿠팡이츠 26.47%','요기요 13.79%'],
+          datasets:[{data:[59.75,26.47,13.79],backgroundColor:[R1,R2,R3],borderColor:'#fff',borderWidth:3,hoverOffset:6}]},
+        options:{cutout:'62%',plugins:{legend:{position:'bottom'},tooltip:{callbacks:{label:function(t){return ' '+t.label;}}}}}});
+    });
+
+    /* fee bars */
+    build('cFee', function(c){
+      new Chart(c, {type:'bar',
+        data:{labels:['요기요','배민','네이버','쿠팡이츠','토스오더','당근'],
+          datasets:[{data:[7.7,6.8,2.9,0,0,0],
+            backgroundColor:[R1,R1,R2,LEAF,LEAF,CARROT],borderRadius:6,maxBarThickness:30}]},
+        options:{indexAxis:'y',plugins:{legend:{display:false},
+          tooltip:{callbacks:{label:function(t){return t.parsed.x===0?' 무료(0%)':' '+t.parsed.x+'%';}}}},
+          scales:{x:{grid:{color:LINE},ticks:{callback:function(v){return v+'%';}},max:9},
+                  y:{grid:{display:false},ticks:{font:{weight:'700'},color:INK}}}}});
+    });
+
+    /* ad dependence */
+    build('cAd', function(c){
+      new Chart(c, {type:'doughnut',
+        data:{labels:['광고 99%','기타 1%'],datasets:[{data:[99,1],backgroundColor:[CARROT,LINE],borderColor:'#fff',borderWidth:3}]},
+        options:{cutout:'66%',plugins:{legend:{position:'bottom'}}}});
+    });
+
+    /* bizprofile growth */
+    build('cBiz', function(c){
+      new Chart(c, {type:'bar',
+        data:{labels:['2022','2025'],datasets:[{data:[60,200],backgroundColor:[R2,CARROT],borderRadius:7,maxBarThickness:54}]},
+        options:{plugins:{legend:{display:false},tooltip:{callbacks:{label:function(t){return ' '+t.parsed.y+'만 개';}}}},
+          scales:{x:{grid:{display:false},ticks:{color:INK,font:{weight:'700'}}},y:{grid:{color:LINE},ticks:{callback:function(v){return v+'만';}}}}}});
+    });
+
+    /* wait time donut */
+    build('cWait', function(c){
+      new Chart(c, {type:'doughnut',
+        data:{labels:['즉시픽업 23%','20분 이내 53%','20분 초과 24%'],
+          datasets:[{data:[23,53,24],backgroundColor:[CARROT,AMBER,R2],borderColor:'#fff',borderWidth:3}]},
+        options:{cutout:'60%',plugins:{legend:{position:'bottom'}}}});
+    });
+
+    /* category rank */
+    build('cCat', function(c){
+      new Chart(c, {type:'bar',
+        data:{labels:['치킨','족발·보쌈','찜·탕','샐러드','일식·돈까스'],
+          datasets:[{data:[5,4,3,2,1],
+            backgroundColor:[CARROT,CARROT_D,AMBER,R1,R2],borderRadius:6,maxBarThickness:26}]},
+        options:{indexAxis:'y',plugins:{legend:{display:false},
+          tooltip:{callbacks:{label:function(t){var r=['','5위','4위','3위','2위','1위'];return ' 순위 '+r[t.parsed.x];}}}},
+          scales:{x:{display:false,max:5.4},y:{grid:{display:false},ticks:{font:{weight:'700'},color:INK}}}}});
+    });
+  }
+
+  /* build charts lazily by section visibility; fallback: build all */
+  function buildAll(){ charts(); }
+  if(reduce || !('IntersectionObserver' in window)){
+    buildAll();
+  } else {
+    var seen=false;
+    var cObs = new IntersectionObserver(function(entries){
+      entries.forEach(function(e){ if(e.isIntersecting){ buildAll(); } });
+    }, {rootMargin:'200px'});
+    ['problem','matrix','roadmap'].forEach(function(id){var s=document.getElementById(id); if(s) cObs.observe(s);});
+    /* safety: build after load regardless */
+    window.addEventListener('load', function(){ setTimeout(buildAll, 600); });
+  }
+
+  /* ---------- Impact x Feasibility SVG scatter ---------- */
+  function ifScatter(){
+    var host = document.getElementById('ifMap'); if(!host) return;
+    var W=720, H=420, pad=54;
+    var pts=[
+      {x:0.90,y:0.92,l:'즉시 픽업 필터·배달비0 배지',c:CARROT,big:true},
+      {x:0.82,y:0.88,l:'사전완제 카테고리 온보딩',c:CARROT,big:true},
+      {x:0.55,y:0.82,l:'1탭 재픽업·단골 스탬프',c:CARROT_D},
+      {x:0.50,y:0.58,l:'예약픽업(시간지정)',c:AMBER},
+      {x:0.22,y:0.86,l:'공동구매 팀픽업',c:AMBER},
+      {x:0.20,y:0.55,l:'CS·환불 체계',c:R1}
+    ];
+    function px(x){return pad + x*(W-pad*1.2-pad)+pad*0.2;}
+    function py(y){return (H-pad) - y*(H-pad-pad);}
+    var s='<svg viewBox="0 0 '+W+' '+H+'" width="100%" role="img" aria-label="Impact 대 Feasibility 우선순위 산점도" style="display:block;font-family:inherit;">';
+    /* quadrant highlight top-right */
+    s+='<rect x="'+px(0.5)+'" y="'+py(1)+'" width="'+(px(1)-px(0.5))+'" height="'+(py(0.5)-py(1))+'" fill="'+CARROT+'" opacity="0.06"/>';
+    /* axes */
+    s+='<line x1="'+pad+'" y1="'+(H-pad)+'" x2="'+(W-pad*0.5)+'" y2="'+(H-pad)+'" stroke="'+INK+'" stroke-width="1.5"/>';
+    s+='<line x1="'+pad+'" y1="'+pad*0.5+'" x2="'+pad+'" y2="'+(H-pad)+'" stroke="'+INK+'" stroke-width="1.5"/>';
+    /* mid grid */
+    s+='<line x1="'+px(0.5)+'" y1="'+pad*0.5+'" x2="'+px(0.5)+'" y2="'+(H-pad)+'" stroke="'+LINE+'" stroke-width="1" stroke-dasharray="4 4"/>';
+    s+='<line x1="'+pad+'" y1="'+py(0.5)+'" x2="'+(W-pad*0.5)+'" y2="'+py(0.5)+'" stroke="'+LINE+'" stroke-width="1" stroke-dasharray="4 4"/>';
+    /* axis labels */
+    s+='<text x="'+(W-pad*0.5)+'" y="'+(H-pad+30)+'" text-anchor="end" fill="'+SLATE+'" font-size="13" font-weight="600">Feasibility (실행 용이성) →</text>';
+    s+='<text x="'+(pad-14)+'" y="'+(pad*0.5+4)+'" text-anchor="start" fill="'+SLATE+'" font-size="13" font-weight="600" transform="rotate(-90 '+(pad-14)+' '+(pad*0.5+4)+')">Impact (효과) →</text>';
+    s+='<text x="'+px(0.99)+'" y="'+py(0.99)+'" text-anchor="end" fill="'+CARROT_D+'" font-size="12" font-weight="700">먼저 실행</text>';
+    /* points */
+    pts.forEach(function(p){
+      var cx=px(p.x), cy=py(p.y), r=p.big?11:8;
+      s+='<circle cx="'+cx+'" cy="'+cy+'" r="'+r+'" fill="'+p.c+'" stroke="#fff" stroke-width="2.5"/>';
+      var anchor = p.x>0.75?'end':'start';
+      var tx = p.x>0.75? cx-16 : cx+16;
+      s+='<text x="'+tx+'" y="'+(cy+4)+'" text-anchor="'+anchor+'" fill="'+INK+'" font-size="12.5" font-weight="700">'+p.l+'</text>';
+    });
+    s+='</svg>';
+    host.innerHTML=s;
+  }
+  ifScatter();
+  window.addEventListener('resize', function(){ /* svg is responsive via viewBox; nothing needed */ });
+})();
+</script>
+</body>
+</html>
